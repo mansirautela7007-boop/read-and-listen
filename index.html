@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Read and Listen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Lexend:wght@300;400;500;600&display=swap">
+<style>
+/* Same look as reading-prototype.html: navy frame, notch title, white card.
+   Story only (no questions), with Listen + word highlighting + Slow / Normal speed. */
+:root{
+  --navy:#161D4F; --navy-2:#232C66; --dot:#F0643C;
+  --bg:#F3F4F7; --surface:#FFFFFF; --ink:#18202F; --muted:#6A7385; --line:#E3E5EC;
+  --accent:#232C66; --accent-soft:#E8EAF6; --mark:#FFE071; --mark-ink:#18202F; --sent:#FFF6CF;
+  --on-accent:#FFFFFF;
+  --read-bg:#C9C9CC; --read-dim:#929398; --read-ink:#111111; --read-box:#F6F6F6;   /* listening "focus line" look */
+  --f-title:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;
+  --f-body:"Lexend","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--navy);color:var(--ink);font-family:var(--f-body);font-size:1rem;line-height:1.55;padding:28px 20px 16px;height:100dvh;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:10px}
+[hidden]{display:none!important}
+
+/* Frame */
+.stage{position:relative;background:var(--bg);border-radius:36px;height:calc(100dvh - 44px);display:flex;flex-direction:column}
+.notch{position:absolute;top:-28px;left:50%;transform:translateX(-50%);z-index:7;background:var(--navy);color:#fff;
+  border-radius:0 0 32px 32px;padding:4px 56px 18px;display:flex;flex-direction:column;align-items:center;gap:4px;white-space:nowrap}
+.notch::before,.notch::after{content:"";position:absolute;top:28px;width:32px;height:32px}
+.notch::before{left:-30px;background:radial-gradient(circle at 0 100%,transparent 31px,var(--navy) 32px)}
+.notch::after{right:-30px;background:radial-gradient(circle at 100% 100%,transparent 31px,var(--navy) 32px)}
+.notch .nk{font-size:13px;color:rgba(255,255,255,.6)}
+.notch .nt{display:flex;align-items:center;gap:10px}
+.notch .nico{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.notch b{font-family:var(--f-title);font-weight:800;font-size:20px;letter-spacing:-.01em}
+
+/* Top bar */
+.top{display:flex;align-items:center;gap:10px;padding:24px 32px 0}
+.spacer{flex:1}
+.fsgroup{display:inline-flex;align-items:center;height:36px;border:1.5px solid var(--line);border-radius:18px;overflow:hidden;background:var(--surface)}
+.fsgroup .fs{width:44px;height:100%;display:flex;align-items:center;justify-content:center;font-family:var(--f-title);font-weight:600;font-size:15px;line-height:1}
+.fsgroup .fs:hover:not(:disabled){background:var(--line)}
+.fsgroup .fs:disabled{opacity:.35;cursor:default}
+.fsgroup .fs+.fs{border-left:1.5px solid var(--line)}
+
+.ptitle{padding:4px 40px 0}
+.eyebrow{margin:0;font-size:13px;color:var(--muted);letter-spacing:.04em;font-weight:500}
+.ptitle h1{font-family:var(--f-title);font-weight:800;font-size:1.75rem;letter-spacing:-.02em;margin:2px 0 0}
+main{flex:1;min-height:0;overflow-y:auto;padding:18px 40px 28px}   /* the story scrolls here; the dock stays below it */
+/* Gradient fade at the edges of the story area: text fades out instead of being cut off.
+   A fade only shows on a side that has more text to scroll to. */
+main{--fade-top:0px;--fade-bot:0px;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 var(--fade-top),#000 calc(100% - var(--fade-bot)),transparent 100%);
+          mask-image:linear-gradient(to bottom,transparent 0,#000 var(--fade-top),#000 calc(100% - var(--fade-bot)),transparent 100%)}
+main.more-up{--fade-top:48px}
+main.more-down{--fade-bot:96px}
+.dock{flex:none;display:flex;justify-content:center;padding:14px 16px 18px;border-top:1.5px solid var(--line)}
+
+/* Card */
+.card{background:var(--surface);border-radius:28px;padding:22px 32px 28px;box-shadow:0 1px 2px rgba(22,29,79,.04);display:flex;flex-direction:column;gap:1.25rem}
+.chead{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 16px;border-radius:999px;background:var(--navy);color:#fff;font-family:var(--f-title);font-weight:700;font-size:13px;letter-spacing:.06em}
+.tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dot)}
+.cmeta{font-size:14px;color:var(--muted)}
+
+/* Listen controls */
+.listen{display:flex;align-items:center;gap:10px;
+  background:var(--surface);padding:8px;border-radius:999px;border:1.5px solid var(--line);box-shadow:0 8px 22px -14px rgba(22,29,79,.4);white-space:nowrap}
+.lbtn{height:44px;border-radius:22px;padding:0 20px 0 8px;display:inline-flex;align-items:center;gap:10px;background:var(--navy);color:#fff;
+  font-family:var(--f-title);font-weight:700;font-size:15px;box-shadow:0 8px 20px -10px rgba(22,29,79,.7)}
+.lbtn:hover{background:var(--navy-2)}
+.lbtn .ic{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center}
+.lbtn.playing .ic{background:var(--dot)}
+.stopb{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);display:grid;place-items:center}
+.stopb:hover:not(:disabled){border-color:var(--accent)}
+.stopb:disabled{opacity:.35;cursor:default}
+.speed{display:inline-flex;border:1.5px solid var(--line);border-radius:22px;overflow:hidden;background:var(--surface);height:44px}
+.speed button{padding:0 16px;font-size:14px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.speed button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.speed button+button{border-left:1.5px solid var(--line)}
+
+/* Passage */
+#passage{display:flex;flex-direction:column;gap:1.4rem}
+.sec{display:flex;flex-direction:column;gap:1.4rem}
+.para{margin:0;font-size:1.625rem;line-height:1.85}
+.w{border-radius:5px;padding:1px 1px;cursor:pointer;transition:background .12s,color .12s}
+.w:hover{background:var(--line)}
+.w.sent{background:var(--sent)}
+.w.now{background:var(--mark);color:var(--mark-ink);box-shadow:0 0 0 2px var(--mark)}
+.w.done{color:var(--muted)}
+/* Listening: grey card, every line dimmed except the one being read, current word in a light box */
+.card{transition:background .3s}
+.card.reading{background:var(--read-bg)}
+#passage.reading .w{color:var(--read-dim);transition:color .2s}
+#passage.reading .w.line{color:var(--read-ink)}
+#passage.reading .w.now{background:var(--read-box);color:var(--read-ink);box-shadow:0 0 0 3px var(--read-box);border-radius:2px}
+#passage.reading .w:hover:not(.now){background:rgba(255,255,255,.35)}
+#passage.reading .tw{border-bottom-color:var(--read-dim)}
+#passage.reading .tw:has(.w.line){border-bottom-color:var(--read-ink)}
+.tw{border-bottom:2.5px dashed var(--accent);padding-bottom:1px;cursor:pointer}
+.tw.open{background:var(--accent-soft);border-radius:4px}
+
+/* Word card popover */
+#pop{position:absolute;z-index:30;width:max-content;max-width:min(300px,calc(100vw - 24px));background:var(--surface);border:1.5px solid var(--accent);border-radius:14px;padding:12px 14px;box-shadow:0 14px 34px -14px rgba(10,20,50,.45);display:flex;flex-direction:column;gap:6px}
+#pop .arrow{position:absolute;width:14px;height:14px;background:var(--surface);border:1.5px solid var(--accent);transform:rotate(45deg);left:calc(var(--ax) - 7px)}
+#pop.above .arrow{bottom:-8px;border-top:0;border-left:0}
+#pop.below .arrow{top:-8px;border-bottom:0;border-right:0}
+#pop b{font-family:var(--f-title);font-size:1.2rem;font-weight:700}
+#pop .pm{font-size:.95rem;line-height:1.4}
+#pop .pe{font-size:.875rem;color:var(--muted);font-style:italic}
+
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:calc(100vw - 32px)}
+
+@media (max-width:759px){
+  body{padding:24px 8px 8px} .stage{border-radius:24px;height:calc(100dvh - 32px)}
+  .notch{padding:4px 28px 12px} .notch b{font-size:16px}
+  .top{padding:20px 16px 0} .ptitle{padding:4px 16px 0} main{padding:14px 16px 20px}
+  .card{padding:18px 18px 22px}
+  .listen{gap:6px;padding:6px} .dock{padding:10px 8px 12px}
+  .para{font-size:1.3125rem}
+}
+@media (max-width:420px){ .speed button{padding:0 11px} .speed button svg{display:none} .lbtn{padding-right:14px;gap:8px} .stopb,.lbtn,.speed{height:40px} .stopb{width:40px} .lbtn .ic{width:28px;height:28px} }
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="notch" aria-hidden="true"><span class="nk" id="nk"></span><span class="nt"><span class="nico"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M3 5.5C5.5 4 9 4 12 6c3-2 6.5-2 9-.5V19c-2.5-1.5-6-1.5-9 .5-3-2-6.5-2-9-.5z M12 6v13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><b id="nt"></b></span></div>
+  <header class="top">
+    <div class="spacer"></div>
+    <div class="fsgroup" role="group" aria-label="Text size">
+      <button class="fs" data-act="fs" data-v="-1" id="fsDown" aria-label="Smaller text">A−</button>
+      <button class="fs" data-act="fs" data-v="1" id="fsUp" aria-label="Bigger text">A+</button>
+    </div>
+  </header>
+  <div class="ptitle"><p class="eyebrow">Reading · Story</p><h1>Read and listen</h1></div>
+  <main>
+    <section class="card">
+      <div class="chead">
+        <span class="tag">PASSAGE</span><span class="cmeta" id="meta"></span>
+      </div>
+      <div id="passage"></div>
+    </section>
+  </main>
+  <footer class="dock">
+    <div class="listen" role="toolbar" aria-label="Listen controls">
+      <button class="lbtn" id="listenBtn" data-act="listen"></button>
+      <button class="stopb" id="stopBtn" data-act="stop" aria-label="Stop and go back to the start"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></svg></button>
+      <div class="speed" role="group" aria-label="Reading speed">
+        <button data-act="rate" data-v="slow" id="rSlow" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c0-4 3.5-7 8-7s8 3 8 7H3zM19 13l2-1.5M7 15v2M15 15v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Slow</button>
+        <button data-act="rate" data-v="normal" id="rNormal" aria-pressed="true">Normal</button>
+      </div>
+    </div>
+  </footer>
+</div>
+<div id="pop" hidden role="dialog" aria-label="Word meaning"></div>
+<script>
+/* ================= Content (swap this for any story) ================= */
+const P = {
+  title:"The Water Drum",
+  // "sec" = which column the paragraph goes in. [[shown text|gloss key]] marks a tough word.
+  paras:[
+    { sec:0, en:"Every summer, the hand pump in Meera's village went dry. Her mother walked two kilometres to the river with a steel pot on her head. Meera often went with her. One afternoon, as dark clouds [[rolled in|rolled]], she watched the rain pour off the school roof and [[disappear|disappear]] into the mud. \"All that water,\" she whispered, \"and none of it is ours.\"" },
+    { sec:0, en:"The next day, Meera drew a picture for her teacher, Mr. Das. It showed a pipe running from the roof [[gutter|gutter]] into a big plastic drum. A cloth tied over the drum would [[filter|filter]] out leaves and dust." },
+    { sec:1, en:"Mr. Das [[studied|studied]] the drawing for a long time. Then he smiled. \"This is called rainwater [[harvesting|harvesting]],\" he said. \"Shall we try it?\"" },
+    { sec:1, en:"The whole class helped. Ravi brought an old drum from his uncle's shop, and the older students fixed the pipe in place. When the [[monsoon|monsoon]] arrived, the drum filled up in just three days. Soon the school had water for the garden and for washing hands. Meera's mother still went to the river sometimes, but now she smiled when she passed the school." }
+  ]
+};
+const GLOSS = {
+  rolled:{w:"rolled in",m:"came slowly and filled the sky",ex:"Dark clouds rolled in."},
+  disappear:{w:"disappear",m:"to go out of sight",ex:"The sun will disappear soon."},
+  gutter:{w:"gutter",m:"a channel on a roof edge that carries rainwater",ex:"The gutter was full of leaves."},
+  filter:{w:"filter",m:"to clean a liquid by catching the dirt",ex:"We filter the tea."},
+  studied:{w:"studied",m:"looked at carefully",ex:"She studied the map."},
+  harvesting:{w:"harvesting",m:"collecting and saving something to use later",ex:"We are harvesting rainwater."},
+  monsoon:{w:"monsoon",m:"the season of heavy rain in India",ex:"The monsoon starts in June."}
+};
+const RATES = {slow:.7, normal:1};        // browser voice (fallback only)
+const VO_RATES = {slow:.75, normal:1};    // recorded voiceover playback speed
+
+/* Recorded voiceover (ElevenLabs, "AB – Warm and Precious Indian voice").
+   t = [start, end] in seconds for every word, in reading order (186 words).
+   Timings come from transcribing the recording; regenerate them if the story text changes. */
+const VO = {
+  src:"audio/water-drum.mp3",
+  t:[[0.0,0.37],[0.43,1.03],[1.22,1.35],[1.42,1.65],[1.74,2.04],[2.15,2.28],[2.37,2.75],[2.81,3.2],[3.25,3.48],[3.53,4.13],[4.61,4.76],[4.82,5.1],[5.19,5.51],[5.55,5.74],[5.83,6.49],[6.55,6.63],[6.7,6.77],[6.83,7.15],[7.63,7.84],[7.89,7.93],[8.0,8.35],[8.45,8.74],[8.84,8.95],[9.02,9.15],[9.24,9.71],[10.18,10.54],[10.63,11.02],[11.09,11.31],[11.37,11.53],[11.59,12.01],[12.48,12.75],[12.79,13.46],[13.49,13.68],[13.8,14.12],[14.18,14.59],[14.69,14.98],[15.05,15.41],[15.67,15.82],[15.92,16.28],[16.32,16.41],[16.48,16.7],[16.8,17.15],[17.28,17.55],[17.62,17.7],[17.76,18.11],[18.2,18.48],[18.59,18.76],[18.83,19.34],[19.46,19.69],[19.75,19.82],[19.88,20.36],[20.82,21.15],[21.22,21.37],[21.47,22.02],[22.08,22.22],[22.29,22.98],[23.15,23.44],[23.56,23.78],[23.81,23.87],[23.96,24.1],[24.17,24.36],[24.44,25.12],[25.58,25.7],[25.76,26.03],[26.09,26.56],[26.77,27.11],[27.16,27.4],[27.48,27.52],[27.61,27.99],[28.05,28.21],[28.27,28.38],[28.44,29.08],[29.27,29.59],[29.68,30.27],[30.73,30.89],[30.96,31.28],[31.34,31.38],[31.51,31.86],[31.93,32.24],[32.31,32.48],[32.54,32.61],[32.67,32.93],[33.04,33.45],[33.9,34.24],[34.35,34.4],[34.53,34.77],[34.89,35.47],[35.54,36.14],[36.59,36.7],[36.8,37.17],[37.27,37.65],[37.74,37.99],[38.06,38.14],[38.2,38.52],[38.65,38.88],[38.95,39.39],[39.5,39.76],[39.89,40.29],[40.36,40.51],[40.58,41.19],[41.84,42.16],[42.23,42.47],[42.52,42.95],[42.98,43.05],[43.11,43.46],[43.53,43.66],[43.72,43.75],[43.82,44.08],[44.15,44.69],[44.87,45.06],[45.13,45.2],[45.26,46.02],[46.5,46.86],[46.92,47.01],[47.1,47.4],[47.5,48.11],[48.18,49.04],[49.17,49.26],[49.33,49.87],[50.05,50.4],[50.45,50.53],[50.57,50.84],[50.91,51.25],[51.72,51.85],[51.91,52.13],[52.17,52.56],[52.63,53.15],[53.34,53.65],[53.72,54.01],[54.07,54.15],[54.28,54.52],[54.57,54.83],[54.93,55.11],[55.18,55.31],[55.44,55.89],[55.92,56.47],[56.74,56.88],[56.92,56.99],[57.06,57.37],[57.42,57.92],[58.02,58.35],[58.4,58.5],[58.57,58.88],[58.94,59.06],[59.15,59.73],[60.21,60.4],[60.43,60.5],[60.55,61.03],[61.13,61.65],[61.67,61.75],[61.81,62.07],[62.16,62.47],[62.53,62.65],[62.75,62.87],[62.96,63.22],[63.27,63.52],[63.58,64.2],[64.68,64.97],[65.03,65.1],[65.14,65.46],[65.53,65.71],[65.81,66.22],[66.32,66.45],[66.5,66.57],[66.64,67.12],[67.47,67.71],[67.78,67.91],[67.96,68.32],[68.39,69.03],[69.51,69.9],[69.96,70.24],[70.31,70.6],[70.69,70.92],[70.97,71.04],[71.11,71.18],[71.24,71.5],[71.6,72.47],[72.82,73.02],[73.11,73.35],[73.44,73.57],[73.64,74.14],[74.19,74.35],[74.4,74.5],[74.59,74.91],[74.94,75.01],[75.06,75.79]]
+};
+
+/* ================= Build words and sentences ================= */
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const WORDS=[];      // {text, el}
+const SENTS=[];      // {text, words:[{gi,start}]}
+let cs=null;
+const endsSentence=tok=>/[.!?]["”’]?$/.test(tok) && !/^(Mr|Mrs|Ms|Dr|St)\.$/i.test(tok);
+
+function build(){
+  let html="";
+  [0,1].forEach(sec=>{
+    html+=`<section class="sec">`;
+    P.paras.forEach(p=>{ if(p.sec!==sec) return;
+      let ph="", last=0, m; const re=/\[\[(.+?)\|(.+?)\]\]/g, segs=[];
+      while((m=re.exec(p.en))){ if(m.index>last) segs.push({t:p.en.slice(last,m.index)}); segs.push({t:m[1],k:m[2]}); last=re.lastIndex; }
+      if(last<p.en.length) segs.push({t:p.en.slice(last)});
+      segs.forEach(s=>{ let inner="";
+        s.t.split(/(\s+)/).forEach(tok=>{ if(!tok) return;
+          if(/^\s+$/.test(tok)){ inner+=tok; return; }
+          const gi=WORDS.length; WORDS.push({text:tok});
+          if(!cs){ cs={text:"",words:[]}; SENTS.push(cs); }
+          if(cs.text) cs.text+=" ";
+          cs.words.push({gi,start:cs.text.length}); cs.text+=tok;
+          if(endsSentence(tok)) cs=null;
+          inner+=`<span class="w" data-gi="${gi}">${esc(tok)}</span>`; });
+        ph+= s.k?`<span class="tw" data-k="${s.k}" role="button" tabindex="0">${inner}</span>`:inner; });
+      cs=null;   // a new paragraph always starts a new sentence
+      html+=`<p class="para">${ph}</p>`;
+    });
+    html+=`</section>`;
+  });
+  $("passage").innerHTML=html;
+  document.querySelectorAll("#passage .w").forEach(el=>WORDS[+el.dataset.gi].el=el);
+  SENTS.forEach((s,si)=>s.words.forEach(w=>WORDS[w.gi].si=si));
+  const nw=WORDS.filter(w=>/[\p{L}\p{N}]/u.test(w.text)).length;   // real words only, not stray punctuation
+  $("nt").textContent=P.title; $("nk").textContent=`Reading · ${nw} words`;
+  $("meta").textContent=`${nw} words · tap a word to hear it`;
+}
+
+/* ================= Voice ================= */
+const I={
+  play:'<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>',
+  pause:'<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.2" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1.2" fill="currentColor"/></svg>'
+};
+const hasTTS="speechSynthesis" in window;
+let VOICE=null;
+function pickVoice(){
+  if(!hasTTS) return; const vs=speechSynthesis.getVoices(); if(!vs.length) return;
+  // Local voices send word-boundary events, which keeps the highlight exact.
+  const en=vs.filter(v=>/^en/i.test(v.lang));
+  VOICE=en.find(v=>/en-IN/i.test(v.lang)&&v.localService)||en.find(v=>v.localService&&/en-(GB|US)/i.test(v.lang))||en.find(v=>v.localService)||en.find(v=>/en-IN/i.test(v.lang))||en[0]||null;
+}
+if(hasTTS){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
+
+const st={state:"idle", rate:"normal", pos:0, fs:1};   // state: idle | playing | paused | done; pos = word index
+try{ const r=localStorage.getItem("rl-rate"); if(r in RATES) st.rate=r; const f=localStorage.getItem("fs"); if(f!==null&&+f>=0&&+f<5) st.fs=+f; }catch(e){}
+
+let ticket=0, est=null, startT=null;
+function clearTimers(){ clearInterval(est); clearTimeout(startT); est=startT=null; }
+
+function highlight(gi){
+  document.querySelectorAll("#passage .w.now,#passage .w.line").forEach(e=>e.classList.remove("now","line"));
+  if(gi==null||!WORDS[gi]) return;
+  const el=WORDS[gi].el; el.classList.add("now"); st.pos=gi;
+  // Light up every word on the same visual line (same paragraph, same top).
+  const para=el.closest(".para"), top=el.getBoundingClientRect().top;
+  const same=k=>WORDS[k]&&WORDS[k].el.closest(".para")===para&&Math.abs(WORDS[k].el.getBoundingClientRect().top-top)<6;
+  for(let k=gi;same(k);k--) WORDS[k].el.classList.add("line");
+  for(let k=gi+1;same(k);k++) WORDS[k].el.classList.add("line");
+  const b=el.getBoundingClientRect();
+  const m=document.querySelector("main"), mr=m.getBoundingClientRect();   // keep the word inside the story area
+  if(b.bottom>mr.bottom-110||b.top<mr.top+60)   /* stay clear of the edge fades */ m.scrollTo({top:m.scrollTop+b.top-mr.top-mr.height/2.5,behavior:"smooth"});
+}
+function clearMarks(){ document.querySelectorAll("#passage .w").forEach(e=>e.classList.remove("now","sent","done","line")); }
+
+// Speak one sentence from word index "from" onwards, then move on to the next sentence.
+function speakFrom(gi){
+  if(!hasTTS){ toast("This browser cannot read aloud. Try Chrome or Edge."); return; }
+  const my=++ticket; clearTimers(); speechSynthesis.cancel();
+  if(gi>=WORDS.length){ finish(); return; }
+  const s=SENTS[WORDS[gi].si], k0=s.words.findIndex(w=>w.gi===gi), base=s.words[k0].start;
+  const ws=s.words.slice(k0).map(w=>({gi:w.gi,start:w.start-base}));
+  const text=s.text.slice(base);
+  const u=new SpeechSynthesisUtterance(text);
+  if(VOICE){ u.voice=VOICE; u.lang=VOICE.lang; } else u.lang="en-IN";
+  u.rate=RATES[st.rate];
+  let gotBoundary=false;
+  highlight(gi);
+  u.onboundary=e=>{ if(my!==ticket||e.name&&e.name!=="word") return;
+    if(!gotBoundary){ gotBoundary=true; clearInterval(est); est=null; }
+    let k=0; for(let j=0;j<ws.length;j++){ if(ws[j].start<=e.charIndex) k=j; else break; }
+    highlight(ws[k].gi); };
+  u.onstart=()=>{ if(my!==ticket) return;
+    // Some voices (often online ones) send no word events: estimate word timing instead.
+    startT=setTimeout(()=>{ if(gotBoundary||my!==ticket) return;
+      const t0=Date.now()-300, unit=62/RATES[st.rate]; let acc=0;
+      const at=ws.map(w=>{ const tok=WORDS[w.gi].text, a=acc; acc+=tok.replace(/[^\w]/g,"").length+1.6+(/[,;:]["”]?$/.test(tok)?3:0); return a*unit; });
+      est=setInterval(()=>{ if(my!==ticket) return; const t=Date.now()-t0; let k=0; for(let j=0;j<at.length;j++){ if(at[j]<=t) k=j; else break; } highlight(ws[k].gi); },60);
+    },300); };
+  u.onend=()=>{ if(my!==ticket) return; clearTimers();
+    const next=ws[ws.length-1].gi+1;
+    if(st.state==="playing") setTimeout(()=>{ if(my===ticket&&st.state==="playing") speakFrom(next); }, st.rate==="slow"?350:150); };
+  u.onerror=e=>{ if(my!==ticket||e.error==="interrupted"||e.error==="canceled") return; clearTimers(); st.state="paused"; paint(); toast("Could not play the voice. Press Listen to try again."); };
+  setTimeout(()=>{ if(my===ticket) speechSynthesis.speak(u); },60);   // Chrome needs a moment after cancel()
+}
+/* ---- Recorded voiceover: the highlight follows the recording's word timings ---- */
+const audio=new Audio(); audio.preload="auto"; audio.src=VO.src;
+let useVO=true;          // false = fall back to the browser voice
+let raf=0, segEnd=null, reseek=false;
+let VI2GI=[];            // recording word index -> page word index
+const T=gi=>VO.t[WORDS[gi].vi];   // [start,end] of a page word in the recording  // segEnd: stop time when playing a single tapped word
+function wordAt(t){ let lo=0,hi=VO.t.length-1,k=0; while(lo<=hi){ const m=(lo+hi)>>1; if(VO.t[m][0]<=t+.03){ k=m; lo=m+1; } else hi=m-1; } return k; }
+function tick(){ raf=0;
+  if(segEnd!=null){ if(audio.paused||audio.currentTime>=segEnd){ audio.pause(); segEnd=null; return; } raf=requestAnimationFrame(tick); return; }
+  if(st.state!=="playing"||audio.paused) return;
+  const gi=VI2GI[wordAt(audio.currentTime)]; if(gi!==st.pos||!WORDS[gi].el.classList.contains("now")) highlight(gi);
+  raf=requestAnimationFrame(tick);
+}
+function loop(){ if(!raf) raf=requestAnimationFrame(tick); }
+function voPlay(){
+  segEnd=null; audio.playbackRate=VO_RATES[st.rate];
+  if(reseek||audio.ended||VI2GI[wordAt(audio.currentTime)]!==st.pos) audio.currentTime=T(st.pos)[0];
+  reseek=false;
+  highlight(st.pos);
+  audio.play().then(loop).catch(()=>{ if(st.state!=="playing") return; st.state="paused"; paint(); toast("Could not play the voice. Press Listen to try again."); });
+}
+function jumpTo(gi){ if(useVO){ audio.currentTime=T(gi)[0]; highlight(gi); } else speakFrom(gi); }
+audio.addEventListener("ended",()=>{ if(st.state==="playing") finish(); });
+audio.addEventListener("error",()=>{ useVO=false; if(st.state==="playing") speakFrom(st.pos); });
+
+function play(){ if(st.state==="done"){ st.pos=0; clearMarks(); } st.state="playing"; paint(); useVO?voPlay():speakFrom(st.pos); }
+function pause(){ st.state="paused"; ticket++; clearTimers(); audio.pause(); if(hasTTS) speechSynthesis.cancel(); paint(); }
+function stop(){ ticket++; clearTimers(); audio.pause(); segEnd=null; if(hasTTS) speechSynthesis.cancel(); st.state="idle"; st.pos=0; clearMarks(); paint(); }
+function finish(){ ticket++; clearTimers(); audio.pause(); st.state="done"; st.pos=0; clearMarks(); paint(); }
+// Say one word (or a tough-word phrase gi0..gi1): from the recording when we have it, else the browser voice.
+function sayWord(text,gi0,gi1){
+  if(useVO&&gi0!=null){ ticket++; clearTimers(); if(hasTTS) speechSynthesis.cancel();
+    audio.pause(); audio.playbackRate=VO_RATES[st.rate];
+    audio.currentTime=Math.max(0,T(gi0)[0]-.03); reseek=true; segEnd=T(gi1??gi0)[1]+.08;
+    audio.play().then(loop).catch(()=>{ segEnd=null; }); return; }
+  if(!hasTTS) return; ticket++; clearTimers(); speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text.replace(/[^\w'’ -]/g,"")); if(VOICE){ u.voice=VOICE; u.lang=VOICE.lang; } u.rate=RATES[st.rate]*.9;
+  setTimeout(()=>speechSynthesis.speak(u),60);
+}
+
+function paint(){
+  const reading=st.state==="playing"||st.state==="paused";
+  document.querySelector(".card").classList.toggle("reading",reading); $("passage").classList.toggle("reading",reading);
+  const b=$("listenBtn"), playing=st.state==="playing";
+  const label=playing?"Pause":st.state==="paused"?"Resume":st.state==="done"?"Listen again":"Listen";
+  b.innerHTML=`<span class="ic">${playing?I.pause:I.play}</span>${label}`;
+  b.classList.toggle("playing",playing); b.setAttribute("aria-label",label);
+  $("stopBtn").disabled=st.state==="idle"||st.state==="done";
+  $("rSlow").classList.toggle("on",st.rate==="slow"); $("rSlow").setAttribute("aria-pressed",st.rate==="slow");
+  $("rNormal").classList.toggle("on",st.rate==="normal"); $("rNormal").setAttribute("aria-pressed",st.rate==="normal");
+  $("fsDown").disabled=st.fs===0; $("fsUp").disabled=st.fs===4;
+  document.documentElement.style.fontSize=(16*[.85,1,1.15,1.3,1.5][st.fs])+"px";
+}
+function toast(t){ const d=document.createElement("div"); d.className="toast"; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3200); }
+
+/* ================= Word card ================= */
+let popFor=null;
+function showPop(el){
+  const g=GLOSS[el.dataset.k]; if(!g) return;
+  const pop=$("pop"); hidePop(); el.classList.add("open"); popFor=el;
+  pop.innerHTML=`<b>${g.w}</b><div class="pm">${g.m}</div><div class="pe">“${g.ex}”</div><span class="arrow"></span>`;
+  pop.hidden=false; placePop();
+}
+function placePop(){
+  if(!popFor) return; const pop=$("pop"), r=popFor.getBoundingClientRect(), pw=pop.offsetWidth, ph=pop.offsetHeight;
+  const cx=r.left+r.width/2, left=Math.max(12,Math.min(cx-pw/2,innerWidth-pw-12)), above=r.top-ph-14>20;
+  pop.className=above?"above":"below";
+  pop.style.left=(left+scrollX)+"px"; pop.style.top=((above?r.top-ph-12:r.bottom+12)+scrollY)+"px";
+  pop.style.setProperty("--ax",Math.max(16,Math.min(cx-left,pw-16))+"px");
+}
+function hidePop(){ $("pop").hidden=true; if(popFor) popFor.classList.remove("open"); popFor=null; }
+const rewrap=()=>{ placePop(); if(st.state==="playing"||st.state==="paused") highlight(st.pos); };   // lines re-wrap
+addEventListener("resize",rewrap);
+const fades=()=>{ const m=document.querySelector("main"); m.classList.toggle("more-up",m.scrollTop>2); m.classList.toggle("more-down",m.scrollTop+m.clientHeight<m.scrollHeight-2); };
+document.querySelector("main").addEventListener("scroll",()=>{ placePop(); fades(); },{passive:true});   // word card follows the text; edge fades
+addEventListener("resize",fades); if(document.fonts) document.fonts.ready.then(fades);
+if(document.fonts) document.fonts.ready.then(rewrap);   // the web font changes line breaks once it loads
+
+/* ================= Events ================= */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-act]");
+  if(t){ const a=t.dataset.act, v=t.dataset.v;
+    if(a==="listen"){ hidePop(); st.state==="playing"?pause():play(); }
+    else if(a==="stop") stop();
+    else if(a==="rate"){ if(st.rate===v) return; st.rate=v; try{ localStorage.setItem("rl-rate",v); }catch(_){}
+      paint(); if(st.state==="playing"){ if(useVO) audio.playbackRate=VO_RATES[v]; else speakFrom(st.pos); } }   // carry on from the same word at the new speed
+    else if(a==="fs"){ st.fs=Math.max(0,Math.min(4,st.fs+(+v))); try{ localStorage.setItem("fs",st.fs); }catch(_){} paint(); placePop(); if(st.state==="playing"||st.state==="paused") highlight(st.pos); }
+    return; }
+  const w=e.target.closest("#passage .w");
+  if(w && st.state==="playing"){ hidePop(); jumpTo(+w.dataset.gi); return; }   // while listening: jump to that word
+  const tw=e.target.closest("#passage .tw");
+  if(tw){ if(st.state==="paused") st.pos=+tw.querySelector(".w").dataset.gi;
+    if(popFor===tw){ hidePop(); return; } sayTw(tw); showPop(tw); return; }
+  if(w){ hidePop(); if(st.state==="paused") st.pos=+w.dataset.gi; sayWord(w.textContent,+w.dataset.gi); w.classList.add("now"); setTimeout(()=>{ if(st.state!=="playing") w.classList.remove("now"); },600); return; }
+  if(!e.target.closest("#pop")) hidePop();
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape") hidePop();
+  const tw=e.target.closest&&e.target.closest(".tw");
+  if(tw&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); sayTw(tw); showPop(tw); }
+});
+function sayTw(tw){ const ws=tw.querySelectorAll(".w"); sayWord(GLOSS[tw.dataset.k].w,+ws[0].dataset.gi,+ws[ws.length-1].dataset.gi); }
+addEventListener("pagehide",()=>{ audio.pause(); if(hasTTS) speechSynthesis.cancel(); });
+
+build(); paint(); fades();
+// Map page words to recording words. Punctuation-only pieces (e.g. the "," after a tough word) share the previous word's timing.
+(()=>{ let vi=-1; WORDS.forEach((w,gi)=>{ if(/[\p{L}\p{N}]/u.test(w.text)){ vi++; VI2GI[vi]=gi; } w.vi=Math.max(0,vi); });
+  useVO=vi+1===VO.t.length;   // timings must match the story text, otherwise use the browser voice
+  if(!useVO) console.warn("Voiceover timings ("+VO.t.length+") do not match the story ("+(vi+1)+" words): using the browser voice."); })();
+</script>
+</body>
+</html>
