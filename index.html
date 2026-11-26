@@ -54,10 +54,10 @@ main{flex:1;min-height:0;overflow-y:auto;padding:18px 40px 28px}   /* the story 
 /* Gradient fade at the edges of the story area: text fades out instead of being cut off.
    A fade only shows on a side that has more text to scroll to. */
 main{--fade-top:0px;--fade-bot:0px;
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 var(--fade-top),#000 calc(100% - var(--fade-bot)),transparent 100%);
-          mask-image:linear-gradient(to bottom,transparent 0,#000 var(--fade-top),#000 calc(100% - var(--fade-bot)),transparent 100%)}
-main.more-up{--fade-top:48px}
-main.more-down{--fade-bot:96px}
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.2) calc(var(--fade-top)*.45),#000 var(--fade-top),#000 calc(100% - var(--fade-bot)),rgba(0,0,0,.2) calc(100% - var(--fade-bot)*.45),transparent 100%);
+          mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.2) calc(var(--fade-top)*.45),#000 var(--fade-top),#000 calc(100% - var(--fade-bot)),rgba(0,0,0,.2) calc(100% - var(--fade-bot)*.45),transparent 100%)}
+main.more-up{--fade-top:90px}
+main.more-down{--fade-bot:180px}
 .dock{flex:none;display:flex;justify-content:center;padding:14px 16px 18px;border-top:1.5px solid var(--line)}
 
 /* Card */
@@ -262,7 +262,7 @@ function highlight(gi){
   for(let k=gi+1;same(k);k++) WORDS[k].el.classList.add("line");
   const b=el.getBoundingClientRect();
   const m=document.querySelector("main"), mr=m.getBoundingClientRect();   // keep the word inside the story area
-  if(b.bottom>mr.bottom-110||b.top<mr.top+60)   /* stay clear of the edge fades */ m.scrollTo({top:m.scrollTop+b.top-mr.top-mr.height/2.5,behavior:"smooth"});
+  if(b.bottom>mr.bottom-190||b.top<mr.top+100)   /* stay clear of the edge fades */ m.scrollTo({top:m.scrollTop+b.top-mr.top-mr.height/2.5,behavior:"smooth"});
 }
 function clearMarks(){ document.querySelectorAll("#passage .w").forEach(e=>e.classList.remove("now","sent","done","line")); }
 
