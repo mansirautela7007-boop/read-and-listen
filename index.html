@@ -14,6 +14,7 @@
   --bg:#F3F4F7; --surface:#FFFFFF; --ink:#18202F; --muted:#6A7385; --line:#E3E5EC;
   --accent:#232C66; --accent-soft:#E8EAF6; --mark:#FFE071; --mark-ink:#18202F; --sent:#FFF6CF;
   --on-accent:#FFFFFF;
+  --focus-dim:rgba(20,22,32,.88); --focus-box:#6A7385;
   --read-bg:#C9C9CC; --read-dim:#929398; --read-ink:#111111; --read-box:#F6F6F6;   /* listening "focus line" look */
   --f-title:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;
   --f-body:"Lexend","Segoe UI",system-ui,sans-serif;
@@ -46,6 +47,16 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-r
 .fsgroup .fs:hover:not(:disabled){background:var(--line)}
 .fsgroup .fs:disabled{opacity:.35;cursor:default}
 .fsgroup .fs+.fs{border-left:1.5px solid var(--line)}
+.fsgroup .fs.on{background:var(--accent-soft);color:var(--accent)}
+.fsgroup .fo{font-size:13px}
+.flabel{font-size:13px;color:var(--muted);margin-left:8px}
+
+/* Line focus: dark overlay over the story except a bright band around the line being read */
+.card{position:relative}
+.fband{position:absolute;left:0;right:0;top:0;height:0;z-index:5;pointer-events:none;
+  box-shadow:0 0 0 200vmax var(--focus-dim);transition:top .28s ease,height .28s ease}
+main.focusing{-webkit-mask-image:none;mask-image:none}
+#passage.focus .w.now{background:transparent;box-shadow:none;outline:2px dashed var(--focus-box);outline-offset:3px;border-radius:2px}
 
 .ptitle{padding:4px 40px 0}
 .eyebrow{margin:0;font-size:13px;color:var(--muted);letter-spacing:.04em;font-weight:500}
@@ -99,27 +110,18 @@ main.more-down{--fade-bot:180px}
 #passage.reading .w.line{color:var(--read-ink)}
 #passage.reading .w.now{background:var(--read-box);color:var(--read-ink);box-shadow:0 0 0 3px var(--read-box);border-radius:2px}
 #passage.reading .w:hover:not(.now){background:rgba(255,255,255,.35)}
-#passage.reading .tw{border-bottom-color:var(--read-dim)}
-#passage.reading .tw:has(.w.line){border-bottom-color:var(--read-ink)}
-.tw{border-bottom:2.5px dashed var(--accent);padding-bottom:1px;cursor:pointer}
-.tw.open{background:var(--accent-soft);border-radius:4px}
 
-/* Word card popover */
-#pop{position:absolute;z-index:30;width:max-content;max-width:min(300px,calc(100vw - 24px));background:var(--surface);border:1.5px solid var(--accent);border-radius:14px;padding:12px 14px;box-shadow:0 14px 34px -14px rgba(10,20,50,.45);display:flex;flex-direction:column;gap:6px}
-#pop .arrow{position:absolute;width:14px;height:14px;background:var(--surface);border:1.5px solid var(--accent);transform:rotate(45deg);left:calc(var(--ax) - 7px)}
-#pop.above .arrow{bottom:-8px;border-top:0;border-left:0}
-#pop.below .arrow{top:-8px;border-bottom:0;border-right:0}
-#pop b{font-family:var(--f-title);font-size:1.2rem;font-weight:700}
-#pop .pm{font-size:.95rem;line-height:1.4}
-#pop .pe{font-size:.875rem;color:var(--muted);font-style:italic}
 
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:calc(100vw - 32px)}
 
+/* Not enough room beside the title tab: drop the top controls below it */
+@media (max-width:1180px){ .top{padding-top:52px} }
 @media (max-width:759px){
   body{padding:24px 8px 8px} .stage{border-radius:24px;height:calc(100dvh - 32px)}
   .notch{padding:4px 28px 12px} .notch b{font-size:16px}
-  .top{padding:20px 16px 0} .ptitle{padding:4px 16px 0} main{padding:14px 16px 20px}
+  .top{padding:52px 16px 0} .ptitle{padding:4px 16px 0} main{padding:14px 16px 20px}
   .card{padding:18px 18px 22px}
+  .flabel{display:none} .fsgroup .fs{width:38px}
   .listen{gap:6px;padding:6px} .dock{padding:10px 8px 12px}
   .para{font-size:1.3125rem}
 }
@@ -137,10 +139,18 @@ main.more-down{--fade-bot:180px}
       <button class="fs" data-act="fs" data-v="-1" id="fsDown" aria-label="Smaller text">A−</button>
       <button class="fs" data-act="fs" data-v="1" id="fsUp" aria-label="Bigger text">A+</button>
     </div>
+    <span class="flabel" id="flabel">Line focus</span>
+    <div class="fsgroup" role="group" aria-labelledby="flabel">
+      <button class="fs fo" data-act="focus" data-v="0" aria-label="Line focus off">Off</button>
+      <button class="fs fo" data-act="focus" data-v="1" aria-label="Focus on 1 line"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="2" rx="1" fill="currentColor"/></svg></button>
+      <button class="fs fo" data-act="focus" data-v="3" aria-label="Focus on 3 lines"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="2" rx="1" fill="currentColor"/><rect x="4" y="11" width="16" height="2" rx="1" fill="currentColor"/><rect x="4" y="16" width="16" height="2" rx="1" fill="currentColor"/></svg></button>
+      <button class="fs fo" data-act="focus" data-v="5" aria-label="Focus on 5 lines"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="2" rx="1" fill="currentColor"/><rect x="4" y="7.5" width="16" height="2" rx="1" fill="currentColor"/><rect x="4" y="11" width="16" height="2" rx="1" fill="currentColor"/><rect x="4" y="14.5" width="16" height="2" rx="1" fill="currentColor"/><rect x="4" y="19" width="16" height="2" rx="1" fill="currentColor"/></svg></button>
+    </div>
   </header>
   <div class="ptitle"><p class="eyebrow">Reading · Story</p><h1>Read and listen</h1></div>
   <main>
     <section class="card">
+      <div class="fband" id="fband" hidden></div>
       <div class="chead">
         <span class="tag">PASSAGE</span><span class="cmeta" id="meta"></span>
       </div>
@@ -158,27 +168,17 @@ main.more-down{--fade-bot:180px}
     </div>
   </footer>
 </div>
-<div id="pop" hidden role="dialog" aria-label="Word meaning"></div>
 <script>
 /* ================= Content (swap this for any story) ================= */
 const P = {
   title:"The Water Drum",
-  // "sec" = which column the paragraph goes in. [[shown text|gloss key]] marks a tough word.
+  // "sec" = which group the paragraph belongs to (all shown in one column).
   paras:[
-    { sec:0, en:"Every summer, the hand pump in Meera's village went dry. Her mother walked two kilometres to the river with a steel pot on her head. Meera often went with her. One afternoon, as dark clouds [[rolled in|rolled]], she watched the rain pour off the school roof and [[disappear|disappear]] into the mud. \"All that water,\" she whispered, \"and none of it is ours.\"" },
-    { sec:0, en:"The next day, Meera drew a picture for her teacher, Mr. Das. It showed a pipe running from the roof [[gutter|gutter]] into a big plastic drum. A cloth tied over the drum would [[filter|filter]] out leaves and dust." },
-    { sec:1, en:"Mr. Das [[studied|studied]] the drawing for a long time. Then he smiled. \"This is called rainwater [[harvesting|harvesting]],\" he said. \"Shall we try it?\"" },
-    { sec:1, en:"The whole class helped. Ravi brought an old drum from his uncle's shop, and the older students fixed the pipe in place. When the [[monsoon|monsoon]] arrived, the drum filled up in just three days. Soon the school had water for the garden and for washing hands. Meera's mother still went to the river sometimes, but now she smiled when she passed the school." }
+    { sec:0, en:"Every summer, the hand pump in Meera's village went dry. Her mother walked two kilometres to the river with a steel pot on her head. Meera often went with her. One afternoon, as dark clouds rolled in, she watched the rain pour off the school roof and disappear into the mud. \"All that water,\" she whispered, \"and none of it is ours.\"" },
+    { sec:0, en:"The next day, Meera drew a picture for her teacher, Mr. Das. It showed a pipe running from the roof gutter into a big plastic drum. A cloth tied over the drum would filter out leaves and dust." },
+    { sec:1, en:"Mr. Das studied the drawing for a long time. Then he smiled. \"This is called rainwater harvesting,\" he said. \"Shall we try it?\"" },
+    { sec:1, en:"The whole class helped. Ravi brought an old drum from his uncle's shop, and the older students fixed the pipe in place. When the monsoon arrived, the drum filled up in just three days. Soon the school had water for the garden and for washing hands. Meera's mother still went to the river sometimes, but now she smiled when she passed the school." }
   ]
-};
-const GLOSS = {
-  rolled:{w:"rolled in",m:"came slowly and filled the sky",ex:"Dark clouds rolled in."},
-  disappear:{w:"disappear",m:"to go out of sight",ex:"The sun will disappear soon."},
-  gutter:{w:"gutter",m:"a channel on a roof edge that carries rainwater",ex:"The gutter was full of leaves."},
-  filter:{w:"filter",m:"to clean a liquid by catching the dirt",ex:"We filter the tea."},
-  studied:{w:"studied",m:"looked at carefully",ex:"She studied the map."},
-  harvesting:{w:"harvesting",m:"collecting and saving something to use later",ex:"We are harvesting rainwater."},
-  monsoon:{w:"monsoon",m:"the season of heavy rain in India",ex:"The monsoon starts in June."}
 };
 const RATES = {slow:.7, normal:1};        // browser voice (fallback only)
 const VO_RATES = {slow:.75, normal:1};    // recorded voiceover playback speed
@@ -216,7 +216,7 @@ function build(){
           cs.words.push({gi,start:cs.text.length}); cs.text+=tok;
           if(endsSentence(tok)) cs=null;
           inner+=`<span class="w" data-gi="${gi}">${esc(tok)}</span>`; });
-        ph+= s.k?`<span class="tw" data-k="${s.k}" role="button" tabindex="0">${inner}</span>`:inner; });
+        ph+=inner; });
       cs=null;   // a new paragraph always starts a new sentence
       html+=`<p class="para">${ph}</p>`;
     });
@@ -245,8 +245,8 @@ function pickVoice(){
 }
 if(hasTTS){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
 
-const st={state:"idle", rate:"normal", pos:0, fs:1};   // state: idle | playing | paused | done; pos = word index
-try{ const r=localStorage.getItem("rl-rate"); if(r in RATES) st.rate=r; const f=localStorage.getItem("fs"); if(f!==null&&+f>=0&&+f<5) st.fs=+f; }catch(e){}
+const st={state:"idle", rate:"normal", pos:0, fs:1, focus:3};   // focus: lines in the focus band (0 = off)   // state: idle | playing | paused | done; pos = word index
+try{ const r=localStorage.getItem("rl-rate"); if(r in RATES) st.rate=r; const f=localStorage.getItem("fs"); if(f!==null&&+f>=0&&+f<5) st.fs=+f; const fo=localStorage.getItem("rl-focus"); if(["0","1","3","5"].includes(fo)) st.focus=+fo; }catch(e){}
 
 let ticket=0, est=null, startT=null;
 function clearTimers(){ clearInterval(est); clearTimeout(startT); est=startT=null; }
@@ -263,6 +263,20 @@ function highlight(gi){
   const b=el.getBoundingClientRect();
   const m=document.querySelector("main"), mr=m.getBoundingClientRect();   // keep the word inside the story area
   if(b.bottom>mr.bottom-190||b.top<mr.top+100)   /* stay clear of the edge fades */ m.scrollTo({top:m.scrollTop+b.top-mr.top-mr.height/2.5,behavior:"smooth"});
+  placeBand(gi);
+}
+// Line focus: fit the bright band around the current line plus the lines around it.
+function placeBand(gi){
+  const band=$("fband"), on=st.focus>0&&WORDS[gi];   // shown whenever line focus is on, not only while listening
+  band.hidden=!on; if(!on) return;
+  const lines=[];   // visual lines, in reading order
+  WORDS.forEach((w,k)=>{ const r=w.el.getBoundingClientRect(), L=lines[lines.length-1];
+    if(L&&Math.abs(r.top-L.top)<6){ L.bottom=Math.max(L.bottom,r.bottom); L.last=k; } else lines.push({top:r.top,bottom:r.bottom,first:k,last:k}); });
+  const i=lines.findIndex(L=>gi>=L.first&&gi<=L.last); if(i<0) return;
+  const n=Math.min(st.focus,lines.length), a=Math.max(0,Math.min(i-((n-1)>>1),lines.length-n)), b=a+n-1;
+  const lh=parseFloat(getComputedStyle(WORDS[gi].el).fontSize)*1.85, pad=Math.max(6,(lh-(lines[i].bottom-lines[i].top))/2);
+  const top=document.querySelector(".card").getBoundingClientRect().top;
+  band.style.top=(lines[a].top-pad-top)+"px"; band.style.height=(lines[b].bottom-lines[a].top+pad*2)+"px";
 }
 function clearMarks(){ document.querySelectorAll("#passage .w").forEach(e=>e.classList.remove("now","sent","done","line")); }
 
@@ -337,8 +351,12 @@ function sayWord(text,gi0,gi1){
 }
 
 function paint(){
-  const reading=st.state==="playing"||st.state==="paused";
-  document.querySelector(".card").classList.toggle("reading",reading); $("passage").classList.toggle("reading",reading);
+  const reading=st.state==="playing"||st.state==="paused", focusing=st.focus>0;
+  // Line focus on: dark overlay + bright band. Off: grey card with the current line in black.
+  document.querySelector(".card").classList.toggle("reading",reading&&!focusing); $("passage").classList.toggle("reading",reading&&!focusing);
+  $("passage").classList.toggle("focus",focusing); document.querySelector("main").classList.toggle("focusing",focusing);
+  document.querySelectorAll(".fo").forEach(b=>{ const on=+b.dataset.v===st.focus; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); });
+  placeBand(st.pos);
   const b=$("listenBtn"), playing=st.state==="playing";
   const label=playing?"Pause":st.state==="paused"?"Resume":st.state==="done"?"Listen again":"Listen";
   b.innerHTML=`<span class="ic">${playing?I.pause:I.play}</span>${label}`;
@@ -351,26 +369,12 @@ function paint(){
 }
 function toast(t){ const d=document.createElement("div"); d.className="toast"; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3200); }
 
-/* ================= Word card ================= */
-let popFor=null;
-function showPop(el){
-  const g=GLOSS[el.dataset.k]; if(!g) return;
-  const pop=$("pop"); hidePop(); el.classList.add("open"); popFor=el;
-  pop.innerHTML=`<b>${g.w}</b><div class="pm">${g.m}</div><div class="pe">“${g.ex}”</div><span class="arrow"></span>`;
-  pop.hidden=false; placePop();
-}
-function placePop(){
-  if(!popFor) return; const pop=$("pop"), r=popFor.getBoundingClientRect(), pw=pop.offsetWidth, ph=pop.offsetHeight;
-  const cx=r.left+r.width/2, left=Math.max(12,Math.min(cx-pw/2,innerWidth-pw-12)), above=r.top-ph-14>20;
-  pop.className=above?"above":"below";
-  pop.style.left=(left+scrollX)+"px"; pop.style.top=((above?r.top-ph-12:r.bottom+12)+scrollY)+"px";
-  pop.style.setProperty("--ax",Math.max(16,Math.min(cx-left,pw-16))+"px");
-}
-function hidePop(){ $("pop").hidden=true; if(popFor) popFor.classList.remove("open"); popFor=null; }
-const rewrap=()=>{ placePop(); if(st.state==="playing"||st.state==="paused") highlight(st.pos); };   // lines re-wrap
+// Tapping a word (when not playing) moves the focus band there; Listen then starts from that word.
+function pickStart(gi){ if(st.state==="playing") return; if(st.state==="done"){ st.state="idle"; paint(); } st.pos=gi; placeBand(gi); }
+const rewrap=()=>{ if(st.state==="playing"||st.state==="paused") highlight(st.pos); else placeBand(st.pos); };   // lines re-wrap
 addEventListener("resize",rewrap);
 const fades=()=>{ const m=document.querySelector("main"); m.classList.toggle("more-up",m.scrollTop>2); m.classList.toggle("more-down",m.scrollTop+m.clientHeight<m.scrollHeight-2); };
-document.querySelector("main").addEventListener("scroll",()=>{ placePop(); fades(); },{passive:true});   // word card follows the text; edge fades
+document.querySelector("main").addEventListener("scroll",fades,{passive:true});   // edge fades
 addEventListener("resize",fades); if(document.fonts) document.fonts.ready.then(fades);
 if(document.fonts) document.fonts.ready.then(rewrap);   // the web font changes line breaks once it loads
 
@@ -378,26 +382,17 @@ if(document.fonts) document.fonts.ready.then(rewrap);   // the web font changes 
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-act]");
   if(t){ const a=t.dataset.act, v=t.dataset.v;
-    if(a==="listen"){ hidePop(); st.state==="playing"?pause():play(); }
+    if(a==="listen"){ st.state==="playing"?pause():play(); }
     else if(a==="stop") stop();
     else if(a==="rate"){ if(st.rate===v) return; st.rate=v; try{ localStorage.setItem("rl-rate",v); }catch(_){}
       paint(); if(st.state==="playing"){ if(useVO) audio.playbackRate=VO_RATES[v]; else speakFrom(st.pos); } }   // carry on from the same word at the new speed
-    else if(a==="fs"){ st.fs=Math.max(0,Math.min(4,st.fs+(+v))); try{ localStorage.setItem("fs",st.fs); }catch(_){} paint(); placePop(); if(st.state==="playing"||st.state==="paused") highlight(st.pos); }
+    else if(a==="focus"){ st.focus=+v; try{ localStorage.setItem("rl-focus",v); }catch(_){} paint(); }
+    else if(a==="fs"){ st.fs=Math.max(0,Math.min(4,st.fs+(+v))); try{ localStorage.setItem("fs",st.fs); }catch(_){} paint(); if(st.state==="playing"||st.state==="paused") highlight(st.pos); }
     return; }
   const w=e.target.closest("#passage .w");
-  if(w && st.state==="playing"){ hidePop(); jumpTo(+w.dataset.gi); return; }   // while listening: jump to that word
-  const tw=e.target.closest("#passage .tw");
-  if(tw){ if(st.state==="paused") st.pos=+tw.querySelector(".w").dataset.gi;
-    if(popFor===tw){ hidePop(); return; } sayTw(tw); showPop(tw); return; }
-  if(w){ hidePop(); if(st.state==="paused") st.pos=+w.dataset.gi; sayWord(w.textContent,+w.dataset.gi); w.classList.add("now"); setTimeout(()=>{ if(st.state!=="playing") w.classList.remove("now"); },600); return; }
-  if(!e.target.closest("#pop")) hidePop();
+  if(w && st.state==="playing"){ jumpTo(+w.dataset.gi); return; }   // while listening: jump to that word
+  if(w){ pickStart(+w.dataset.gi); sayWord(w.textContent,+w.dataset.gi); w.classList.add("now"); setTimeout(()=>{ if(st.state!=="playing") w.classList.remove("now"); },600); return; }
 });
-document.addEventListener("keydown",e=>{
-  if(e.key==="Escape") hidePop();
-  const tw=e.target.closest&&e.target.closest(".tw");
-  if(tw&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); sayTw(tw); showPop(tw); }
-});
-function sayTw(tw){ const ws=tw.querySelectorAll(".w"); sayWord(GLOSS[tw.dataset.k].w,+ws[0].dataset.gi,+ws[ws.length-1].dataset.gi); }
 addEventListener("pagehide",()=>{ audio.pause(); if(hasTTS) speechSynthesis.cancel(); });
 
 build(); paint(); fades();
